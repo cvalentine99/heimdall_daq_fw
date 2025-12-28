@@ -170,14 +170,13 @@ void * fifo_read_tf(void* arg)
     void *context   = zmq_ctx_new ();
     void *responder = zmq_socket (context, ZMQ_REP);
     int rc          = zmq_bind (responder, "tcp://*:1130");
-    assert (rc == 0);
-    if(rc!=0)
-    {        
-        log_fatal("Failed to open ZMQ socket"); 
+    if(rc != 0)
+    {
+        log_fatal("Failed to open ZMQ socket");
         pthread_mutex_lock(&buff_ind_mutex);
         exit_flag = 1;
         pthread_cond_signal(&buff_ind_cond);
-        pthread_mutex_unlock(&buff_ind_mutex); 
+        pthread_mutex_unlock(&buff_ind_mutex);
         return NULL;
     }
     int zmq_socket_flags = 0;//|ZMQ_NOBLOCK;
@@ -598,13 +597,14 @@ int main( int argc, char** argv )
      * ---> Main data acquistion loop <---
      *
      */
+    pthread_mutex_lock(&buff_ind_mutex);  // Acquire mutex before entering the loop
     while( !exit_flag )
-    {   
+    {
         /* We are checking here the current buffer indexes of the reader threads.
          * All the reader threads should reach the same index before we could send out the data,
          * and we could coninue the acquisition.
-        */        
-        pthread_cond_wait(&buff_ind_cond, &buff_ind_mutex); // TODO: Check- should we acquire mutex first?
+        */
+        pthread_cond_wait(&buff_ind_cond, &buff_ind_mutex);
         data_ready = 1;
         for(int i=0; i<ch_no; i++)
         {
@@ -875,14 +875,14 @@ int main( int argc, char** argv )
         pthread_join(rtl_rec->async_read_thread, NULL);
         free(rtl_rec->buffer);
 
-        /* This does not work currently, TODO: Close the devices properly
         if(rtlsdr_close(rtl_rec->dev) != 0)
         {
-            fprintf(stderr, "[ ERROR ]  Device close failed: %s\n", strerror(errno));
-            exit(1);
+            log_error("Device close failed for id:%d: %s", i, strerror(errno));
         }
-        fprintf(stderr, "[ INFO ] Device closed with id:%d\n",i);
-        */
+        else
+        {
+            log_info("Device closed with id:%d", i);
+        }
     }
     pthread_mutex_unlock(&buff_ind_mutex);
     pthread_join(fifo_read_thread, NULL);

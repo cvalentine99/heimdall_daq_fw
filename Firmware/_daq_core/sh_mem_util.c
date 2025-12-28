@@ -106,8 +106,7 @@ int wait_buff_free(struct shmem_transfer_struct* sm_buff)
                 break;     
             case EOF:  // EOF, Pipe closed
                 log_error("Unhandled bw fifo close");
-                return -1;
-                break;                    
+                return -1;                    
             case 1:
                 if(signal == A_BUFF_READY)
                 {
